@@ -1,0 +1,94 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  password         String // Hashed
+  name             String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  reviews          Review[]
+  savedColleges    SavedCollege[]
+  savedComparisons SavedComparison[]
+}
+
+model College {
+  id                Int            @id @default(autoincrement())
+  name              String         @unique
+  slug              String         @unique
+  location          String
+  city              String
+  state             String
+  fees              Float // Average annual fee
+  rating            Float // Overall rating
+  logoUrl           String
+  bannerUrl         String
+  overview          String         @db.Text
+  placementMedian   Float // Median package in LPA
+  placementHighest  Float // Highest package in LPA
+  placementRate     Float // Placement percentage
+  courses           Course[]
+  reviews           Review[]
+  cutoffs           Cutoff[]
+  savedBy           SavedCollege[]
+}
+
+model Course {
+  id        Int     @id @default(autoincrement())
+  collegeId Int
+  college   College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  name      String
+  duration  String
+  fees      Float
+  intake    Int
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  collegeId Int
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Float
+  title     String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Cutoff {
+  id          Int     @id @default(autoincrement())
+  collegeId   Int
+  college     College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  exam        String // "JEE Main", "NEET", "CAT"
+  courseName  String
+  category    String // "General", "OBC", "SC", "ST"
+  openingRank Int
+  closingRank Int
+  year        Int
+}
+
+model SavedCollege {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collegeId Int
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, collegeId])
+}
+
+model SavedComparison {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  collegeIds Int[]
+  createdAt  DateTime @default(now())
+}
